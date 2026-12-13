@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tuner</title>
+<meta name="description" content="Guitar and ukulele tuner with every common tuning, a live note readout and a flat/sharp meter.">
+<meta name="theme-color" content="#1c100e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tuner">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c100e;--bg2:#2b1915;--bg3:#3a231d;--line:#5a3a31;--ink:#f6ede6;--dim:#b9a194;--ok:#47e0a8;--warn:#ffc15e;--off:#ff6f59;--c:var(--dim)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;background:var(--bg)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--ok);outline-offset:3px}
+.cond{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:540px;margin:0 auto;min-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;padding:12px 16px 16px;gap:14px}
+header{display:grid;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg2);border-radius:14px;padding:4px}
+.seg button{min-height:44px;border-radius:10px;font-weight:600;color:var(--dim)}
+.seg button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.pick{position:relative;display:block}
+.pick select{appearance:none;-webkit-appearance:none;width:100%;min-height:52px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:6px 44px 6px 16px;font-size:17px;font-weight:600}
+.pick::after{content:"";position:absolute;right:18px;top:50%;width:9px;height:9px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.pick small{position:absolute;right:44px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:13px;pointer-events:none}
+</style>
+<main id="app">
+<header>
+  <div class="seg" role="tablist" aria-label="Instrument">
+    <button role="tab" id="tab-guitar" data-inst="guitar" aria-selected="true">Guitar</button>
+    <button role="tab" id="tab-uke" data-inst="uke" aria-selected="false">Ukulele</button>
+  </div>
+  <label class="pick"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Tuning</span><select id="tuning" aria-label="Tuning"></select></label>
+</header>
+
+<style>
+.read{flex:1 1 auto;display:grid;place-items:center;text-align:center;min-height:200px;padding-top:4px}
+.note{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;line-height:.9;color:var(--c);font-size:clamp(110px,38vw,190px);display:flex;align-items:flex-start;justify-content:center;transition:color .15s;font-variant-numeric:tabular-nums}
+.note sup{font-size:.42em;margin-top:.08em;min-width:.45em;text-align:left}
+.note sub{font-size:.3em;align-self:flex-end;margin-bottom:.12em;color:var(--dim);min-width:.4em;text-align:left}
+.note.idle{color:var(--bg3)}
+.hz{color:var(--dim);font-size:17px;margin-top:6px;font-variant-numeric:tabular-nums}
+.hz b{color:var(--ink);font-weight:600}
+</style>
+<section class="read" aria-live="polite">
+  <div>
+    <div id="note" class="note idle"><span id="nn">E</span><sup id="na"></sup><sub id="no">2</sub></div>
+    <div id="hz" class="hz">Pluck a string</div>
+  </div>
+</section>
+
+<style>
+.meter{display:grid;gap:8px}
+.scale,.ends{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.scale span{width:3em;text-align:center}.scale span:first-child{text-align:left}.scale span:last-child{text-align:right}
+.bar{position:relative;height:64px;border-radius:16px;background:var(--bg2);overflow:hidden;border:1px solid var(--line)}
+.zone{position:absolute;top:0;bottom:0;left:47%;width:6%;background:var(--ok);opacity:.16}
+.tk{position:absolute;bottom:0;width:2px;height:22%;background:var(--line);transform:translateX(-50%)}
+.tk.big{height:42%;background:#7a5246}
+.mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ok);opacity:.55;transform:translateX(-50%)}
+.needle{position:absolute;top:6px;bottom:6px;left:50%;width:8px;border-radius:4px;background:var(--c);box-shadow:0 0 18px var(--c);transform:translateX(-50%);transition:left .09s linear,background .15s,opacity .3s;opacity:0}
+.needle.on{opacity:1}
+.ends b{font-weight:600}
+#cents{color:var(--c);font-size:17px}
+.status{margin:2px 0 0;text-align:center;font-size:20px;font-weight:600;min-height:28px;color:var(--c)}
+</style>
+<section class="meter">
+  <div class="scale"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div>
+  <div id="bar" class="bar" role="meter" aria-label="Cents from target" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0">
+    <div class="zone"></div><div class="mid"></div><div id="needle" class="needle"></div>
+  </div>
+  <div class="ends"><b>− flat</b><b id="cents">0¢</b><b>sharp +</b></div>
+  <p id="status" class="status">Pluck a string</p>
+</section>
+
+<style>
+.strs{display:grid;gap:8px}
+.str{position:relative;min-height:72px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;align-content:center;gap:0;padding:6px 2px;transition:background .15s,border-color .15s}
+.str i{font-style:normal;font-size:12px;color:var(--dim)}
+.str b{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:26px;line-height:1.05}
+.str b small{font-size:13px;color:var(--dim);margin-left:1px}
+.str.tgt{border-color:var(--c);background:var(--bg3)}
+.str.lock{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.str.lock i,.str.lock b small{color:#6b5248}
+.str.done::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.hint{margin:8px 0 0;text-align:center;color:var(--dim);font-size:14px}
+.chroma{min-height:72px;border-radius:14px;background:var(--bg2);border:1px dashed var(--line);display:grid;place-items:center;color:var(--dim);font-size:15px;padding:8px;text-align:center}
+</style>
+<section>
+  <div id="strs" class="strs"></div>
+  <p id="hint" class="hint">Auto — tap a string to lock onto it</p>
+</section>
+
+<style>
+footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ref{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:14px}
+.ref b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ref button,.play{min-width:44px;min-height:44px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font-size:20px;line-height:1}
+.play{font-size:15px;font-weight:600;padding:0 16px}
+.play[disabled]{opacity:.4}
+</style>
+<footer>
+  <div class="ref"><button id="aDown" aria-label="Lower reference pitch">−</button><span>A4 = <b id="aVal">440</b> Hz</span><button id="aUp" aria-label="Raise reference pitch">+</button></div>
+  <button id="play" class="play" disabled>Play reference</button>
+</footer>
+</main>
+
+<style>
+.start{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:rgba(20,10,8,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:24px;text-align:center}
+.start[hidden]{display:none}
+.start h1{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-size:44px;line-height:1.05;margin:0 0 8px}
+.start p{color:var(--dim);margin:0 auto 22px;max-width:28em}
+.go{display:inline-flex;align-items:center;gap:10px;min-height:60px;padding:0 28px;border-radius:30px;background:var(--ok);color:#0d2a1f;font-size:19px;font-weight:700}
+.err{color:var(--off);margin-top:18px!important;font-weight:600}
+</style>
+<div id="start" class="start">
+  <div>
+    <h1>Ready to tune</h1>
+    <p>Tap below and allow microphone access when your iPhone asks.</p>
+    <button id="go" class="go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="goTxt">Start tuner</span></button>
+    <p id="err" class="err" hidden></p>
+  </div>
+</div>
+
+<script src="tunings.js"></script>
+<script src="ui.js"></script>
+<script src="audio.js"></script>
+</body>
+</html>
